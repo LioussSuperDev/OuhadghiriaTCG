@@ -1,0 +1,45 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: mytcg-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: rootpassword
+    volumes:
+      - mongo_data:/data/db
+
+  api:
+    build: ./api
+    container_name: mytcg-api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      MONGO_DB: mytcg
+      MONGO_URI: "mongodb://root:rootpassword@mongo:27017/mytcg?authSource=admin"
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+
+  web:
+    build: ./web
+    container_name: mytcg-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: "http://api:3001"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+
+volumes:
+  mongo_data:
